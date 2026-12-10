@@ -3642,7 +3642,7 @@ const SurfArt = {
     this.state = 'loading';
     const t0 = performance.now();
     setTimeout(() => { if (this.state === 'loading') { this.state = 'failed'; this.error = 'timeout'; console.warn('ST-VIEW: панорама не успела загрузиться, заглушка'); this.swap(); } }, this.WAIT_MS);
-    const sources = { ...STVIEW_ART_SRC, sky: S1_ART_SRC.sky };
+    const sources = { ...STVIEW_ART_SRC, sky: S1_ART_SRC.sky, rubble: S1_ART_SRC.rubble };
     Promise.all(Object.entries(sources).map(([k, src]) => {
       const im = new Image(); im.src = src;
       return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => [k, im]);
@@ -3662,6 +3662,101 @@ const SurfArt = {
     if (old.canvases) for (const c of old.canvases) { c.width = 0; c.height = 0; }
   },
 };
+
+/** Осевший мусор, разрушение асфальта и небольшие обвалы вдоль дороги SURF. */
+function paintSurfRoadWear(g, W, ground, doors, rubble) {
+  const rng = makeRng(1987);
+  const between = (min, max) => min + rng() * (max - min);
+  const nearDoor = x => doors.some(door => Math.abs(door.x - x) < 34);
+  const materials = [
+    { dark: '#554138', light: '#9a7160' },  // кирпич
+    { dark: '#494742', light: '#8a857a' },  // бетон и гравий
+    { dark: '#44493f', light: '#747b69' },  // тусклое стекло
+    { dark: '#5d4a2d', light: '#947345' },  // слежавшиеся листья
+  ];
+  const fragment = (x, y, size, material) => {
+    g.fillStyle = 'rgba(25,22,18,.5)';
+    g.fillRect(x - 1, y + 1, size + 2, 1 + (size >> 2));
+    g.fillStyle = material.dark;
+    g.fillRect(x, y, size, Math.max(1, size >> 1));
+    g.fillStyle = material.light;
+    g.fillRect(x + (size >> 2), y, Math.max(1, size >> 1), 1);
+  };
+  for (const [x, y, width] of [[359, 26, 42], [671, 42, 33], [916, 29, 49]]) {
+    g.save();
+    g.translate(x, ground + y);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(width * 0.22, -4);
+    g.lineTo(width * 0.58, -5);
+    g.lineTo(width * 0.71, -2);
+    g.lineTo(width, 0);
+    g.lineTo(width * 0.84, 5);
+    g.lineTo(width * 0.51, 6);
+    g.lineTo(width * 0.29, 3);
+    g.lineTo(width * 0.12, 4);
+    g.closePath();
+    g.fillStyle = 'rgba(27,25,22,.86)';
+    g.fill();
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(125,110,91,.58)';
+    g.stroke();
+    g.fillStyle = 'rgba(101,107,111,.42)';
+    g.fillRect(Math.floor(width * 0.28), 1, Math.floor(width * 0.46), 2);
+    g.restore();
+  }
+  for (let x = 25; x < W - 30; x += between(43, 82)) {
+    if (nearDoor(x)) continue;
+    const y = ground + between(15, 80);
+    const direction = rng() < 0.5 ? -1 : 1;
+    g.strokeStyle = 'rgba(25,23,20,.62)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + direction * 5, y + 2);
+    g.lineTo(x + direction * 13, y + 1);
+    g.lineTo(x + direction * 23, y + 6);
+    g.lineTo(x + direction * 32, y + 8);
+    g.moveTo(x + direction * 13, y + 1);
+    g.lineTo(x + direction * 16, y - 4);
+    g.lineTo(x + direction * 22, y - 7);
+    g.stroke();
+  }
+  for (let x = 16; x < W - 16; x += between(24, 49)) {
+    if (nearDoor(x)) continue;
+    const y = ground + between(5, 25);
+    for (let i = 0; i < 10; i++) {
+      const dx = Math.round(x + between(-13, 13));
+      const dy = Math.round(y + between(-3, 5));
+      fragment(dx, dy, Math.round(between(1, 5)), materials[Math.floor(between(0, materials.length))]);
+    }
+  }
+  for (let x = 24; x < W - 18; x += between(18, 38)) {
+    if (nearDoor(x) && rng() < 0.75) continue;
+    fragment(Math.round(x), Math.round(ground + between(31, 99)), Math.round(between(1, 4)),
+      materials[Math.floor(between(0, materials.length))]);
+  }
+  for (const [x, y, spread] of [[287, 14, 14], [383, 36, 20], [510, 19, 16], [587, 49, 18],
+                                [730, 13, 19], [797, 32, 24], [877, 20, 23], [947, 45, 28]]) {
+    g.fillStyle = 'rgba(42,32,23,.39)';
+    g.beginPath();
+    g.ellipse(x, ground + y, spread + 3, 5, 0, 0, 2 * Math.PI);
+    g.fill();
+    for (let i = 0; i < 10; i++) {
+      const dx = Math.round(x + between(-spread, spread));
+      const dy = Math.round(ground + y + between(-5, 5));
+      fragment(dx, dy, Math.round(between(3, 8)), materials[Math.floor(between(0, 2))]);
+    }
+  }
+  for (const [x, y, w] of [[43, 29, 45], [522, 24, 32], [896, 36, 42], [979, 59, 52]]) {
+    const h = Math.round(w * rubble.height / rubble.width);
+    g.save();
+    if (x > 500) { g.translate(2 * x + w, 0); g.scale(-1, 1); }
+    g.globalAlpha = 0.78;
+    g.drawImage(rubble, x, ground + y - h + 4, w, h);
+    g.restore();
+  }
+}
 
 /** Поверхность SURF из панорамы: слой зданий (картинка) + Canvas мокрая дорога + передний план. Слои {c, p, y0} как в S1. */
 function buildSurfaceArtScene(I) {
@@ -3698,6 +3793,7 @@ function buildSurfaceArtScene(I) {
   // ---------- игровая плоскость (1): мокрый асфальт, бордюр, лужи, мусор, трава под ногами ----------
   const pc = makeCanvas(width, -TOP + 1), g = ctx(pc); g.setTransform(1, 0, 0, 1, 0, -TOP);
   g.drawImage(I.road, 0, GY);
+  paintSurfRoadWear(g, W, GY, sc.doors, I.rubble);
   const clump = (x, y, k) => {                                           // клок травы/бурьяна
     const hC = 60 + ((rng() * 30) | 0), ww = (14 * k) | 0, hh = (12 * k) | 0;
     for (let i = 0; i < 6 * k; i++) { const bx = x + ((rng() * ww) | 0), by = y - ((rng() * hh) | 0); g.fillStyle = `rgb(${hC - 20},${hC},${40 + (rng() * 20 | 0)})`; g.fillRect(bx, by, 1, hh - (by - y + hh)); }
