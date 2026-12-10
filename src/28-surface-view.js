@@ -15,8 +15,9 @@ const SurfArt = {
     this.state = 'loading';
     const t0 = performance.now();
     setTimeout(() => { if (this.state === 'loading') { this.state = 'failed'; this.error = 'timeout'; console.warn('ST-VIEW: панорама не успела загрузиться, заглушка'); this.swap(); } }, this.WAIT_MS);
-    Promise.all(Object.keys(STVIEW_ART_SRC).map(k => {
-      const im = new Image(); im.src = STVIEW_ART_SRC[k];
+    const sources = { ...STVIEW_ART_SRC, sky: S1_ART_SRC.sky };
+    Promise.all(Object.entries(sources).map(([k, src]) => {
+      const im = new Image(); im.src = src;
       return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => [k, im]);
     })).then(list => {
       if (this.state !== 'loading') return;
@@ -41,38 +42,42 @@ function buildSurfaceArtScene(I) {
   const ctx = c => { const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return g; };
   const rng = makeRng(1402);
 
-  // ---------- слой зданий (параллакс 1): панорама целиком, линия земли на GROUND_Y ----------
-  const pano = I.panorama, bw = ART_X0 + pano.width, bh = pano.height;
-  const bC = makeCanvas(bw, bh), gb = ctx(bC);
+  const width = W + 1;                                                    // дополнительный столбец кадрового буфера
+  const pano = I.panorama, right = ART_X0 + pano.width, artTop = GY - ART_GROUND - TOP, fade = 8;
+  const sky = makeCanvas(width, -TOP + 1), gs = ctx(sky);
+  gs.drawImage(I.sky, 0, 0, width, GY - TOP + 1);
+  const bC = makeCanvas(width, pano.height), gb = ctx(bC);
+  // Продление существующего рисунка за завалами. Положение исходной панорамы не меняется.
+  gb.save();
+  gb.translate(ART_X0, 0);
+  gb.scale(-1, 1);
+  gb.drawImage(pano, 0, 0, ART_X0, pano.height, 0, 0, ART_X0, pano.height);
+  gb.restore();
+  const tail = width - right;
+  gb.save();
+  gb.translate(width, 0);
+  gb.scale(-1, 1);
+  gb.drawImage(pano, pano.width - tail, 0, tail, pano.height, 0, 0, tail, pano.height);
+  gb.restore();
   gb.drawImage(pano, ART_X0, 0);
-  const buildings = { c: bC, p: 1, y0: GY - ART_GROUND };                 // строка ART_GROUND → мировой GROUND_Y
+  const topBlend = gb.createLinearGradient(0, 0, 0, fade);
+  topBlend.addColorStop(0, 'transparent'); topBlend.addColorStop(1, '#fff');
+  gb.globalCompositeOperation = 'destination-in';
+  gb.fillStyle = topBlend; gb.fillRect(0, 0, width, pano.height);
+  gb.globalCompositeOperation = 'source-over';
+  const background = { c: sky, p: 0.06, y0: TOP };
+  const buildings = { c: bC, p: 1, y0: TOP + artTop };
 
   // ---------- игровая плоскость (1): мокрый асфальт, бордюр, лужи, мусор, трава под ногами ----------
-  const pc = makeCanvas(W, -TOP), g = ctx(pc); g.setTransform(1, 0, 0, 1, 0, -TOP);
-  const road0 = GY + 2;                                                   // дорога начинается сразу под линией земли
-  { const gr = g.createLinearGradient(0, road0, 0, 0); gr.addColorStop(0, '#3a362f'); gr.addColorStop(0.5, '#2c2a25'); gr.addColorStop(1, '#232120'); g.fillStyle = gr; g.fillRect(0, road0, W, -road0); }
-  g.fillStyle = '#4a463d'; g.fillRect(0, GY, W, 2);                       // бордюр — светлая бетонная кромка на линии земли
-  g.fillStyle = 'rgba(20,18,16,.5)'; g.fillRect(0, GY + 2, W, 1);
-  for (let x = 0; x < W; x += 7 + ((rng() * 5) | 0)) {                    // влажный блеск плит (горизонтальные штрихи)
-    const y = road0 + ((rng() * (-road0 - 2)) | 0), l = 90 + ((rng() * 50) | 0);
-    g.fillStyle = `rgba(${l},${l + 2},${l + 8},${0.04 + rng() * 0.06})`; g.fillRect(x, y, 3 + ((rng() * 5) | 0), 1);
-  }
-  const puddle = (x, y, pw) => {                                         // лужа: отражение пасмурного неба, тёмный край (как в S1)
-    const ph = 3 + ((rng() * 5) | 0);
-    for (let j = 0; j < ph; j++) { const q = Math.sqrt(1 - ((j + 0.5 - ph / 2) / (ph / 2)) ** 2), lw = Math.round(pw * q), lx = x + ((pw - lw) >> 1);
-      g.fillStyle = j === 0 ? '#2b2924' : j === 1 ? '#9fa1a6' : j < ph - 1 ? (j % 2 ? '#8b8d92' : '#7d7f84') : '#45433d'; g.fillRect(lx, y + j, lw, 1); }
-    if (pw > 40) { g.fillStyle = 'rgba(200,202,206,.5)'; g.fillRect(x + (pw >> 2), y + 2, pw >> 2, 1); }
-  };
+  const pc = makeCanvas(width, -TOP + 1), g = ctx(pc); g.setTransform(1, 0, 0, 1, 0, -TOP);
+  g.drawImage(I.road, 0, GY);
   const clump = (x, y, k) => {                                           // клок травы/бурьяна
     const hC = 60 + ((rng() * 30) | 0), ww = (14 * k) | 0, hh = (12 * k) | 0;
     for (let i = 0; i < 6 * k; i++) { const bx = x + ((rng() * ww) | 0), by = y - ((rng() * hh) | 0); g.fillStyle = `rgb(${hC - 20},${hC},${40 + (rng() * 20 | 0)})`; g.fillRect(bx, by, 1, hh - (by - y + hh)); }
   };
-  for (let x = 12; x < W; x += 42 + ((rng() * 90) | 0)) {                // передний план дороги: лужи, трава, кирпич, камни
-    const y = GY + 6 + ((rng() * (-GY - 16)) | 0), t = rng();
-    if (t < 0.3) puddle(x, y, 22 + ((rng() * 64) | 0));
-    else if (t < 0.56) clump(x, y, 0.6 + rng() * 0.5);
-    else if (t < 0.78) for (let i = 0; i < 3 + rng() * 4; i++) { const bx = x + ((rng() * 22) | 0), by = y + ((rng() * 6) | 0); g.fillStyle = ['#7a4434', '#8c5040', '#6a3a2e'][(rng() * 3) | 0]; g.fillRect(bx, by, 5, 3); g.fillStyle = 'rgba(20,18,16,.5)'; g.fillRect(bx, by + 3, 5, 1); }
-    else for (let i = 0; i < 6 + rng() * 8; i++) { const sx = x + ((rng() * 40) | 0), sy = y + ((rng() * 8) | 0), c = 96 + ((rng() * 50) | 0); g.fillStyle = `rgb(${c},${c - 2},${c - 6})`; g.fillRect(sx, sy, 2 + ((rng() * 2) | 0), 2); g.fillStyle = 'rgba(18,16,14,.55)'; g.fillRect(sx, sy + 2, 2, 1); }
+  for (let x = 12; x < W; x += 12 + (rng() * 25 | 0)) {
+    if (sc.doors.some(door => Math.abs(door.x - x) < 14)) continue;
+    clump(x, GY + 2 + (rng() * 5 | 0), 0.4 + rng() * 0.35);
   }
   const play = { c: pc, p: 1, y0: TOP };
 
@@ -84,8 +89,8 @@ function buildSurfaceArtScene(I) {
   }
   const front = { c: fc, p: 1.15, y0: -150 };
 
-  const cv = [bC, pc, fc];
-  return { layered: true, art: true, kind: 'art', layers: [buildings, play], front, canvases: cv, lights: [], emissive: [],
+  const cv = [sky, bC, pc, fc];
+  return { layered: true, art: true, kind: 'art', layers: [background, buildings, play], front, canvases: cv, lights: [], emissive: [],
     buildMs: performance.now() - t0, bytes: cv.reduce((a, c) => a + c.width * c.height * 4, 0) };
 }
 

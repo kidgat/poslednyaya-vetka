@@ -13,6 +13,7 @@
      (мокрую дорогу/лужи/передний план рисует Canvas в src/29-stview-art.js);
   3) масштаб в игровые пиксели: этаж ≈ 64 px (Глеб 40 px). Исходник не меняется (SHA256SUMS).
 """
+import io
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -22,6 +23,7 @@ from prep_s1 import crop_scale, png8, pink_count          # тот же BOX-ма
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'art', 'ST-ART-002', '01-surface-gagarinskaya.png')   # редакция 2 (уточнённый арт); композиция и ориентиры как у ST-ART-001
+ROAD_SRC = os.path.join(ROOT, 'art', 'stview', 'source', 'surf-road.jpg')
 S1G = os.path.join(ROOT, 'art', 's1', 'game')
 OUT = os.path.join(ROOT, 'art', 'stview', 'game')
 
@@ -45,6 +47,32 @@ def grade(rgb, ref, k):
     m, s = g.reshape(-1, 3).mean(0), g.reshape(-1, 3).std(0) + 1e-4
     g = (g - m) / s * ref[1] + ref[0]
     return np.clip(rgb * (1 - k) + g * k, 0, 1)
+
+
+def prepare_road():
+    # Полоса бордюра и мокрого асфальта из авторского кадра, без чёрных полей.
+    # Раздельный масштаб по сторонам от блика совмещает его с дверью D_metro.
+    road_width, road_height = 1043, 123
+    door_x, reflection_x = 212, 150
+    with Image.open(ROAD_SRC) as source:
+        if source.size != (1280, 426):
+            raise ValueError(f'Размер исходника дороги SURF изменился: {source.size}')
+        band = source.convert('RGB').crop((0, 165, source.width, 342))
+    road = Image.new('RGB', (road_width, road_height))
+    for left, right, dest_x, dest_width in (
+        (0, reflection_x, 0, door_x),
+        (reflection_x, band.width, door_x, road_width - door_x),
+    ):
+        segment = band.crop((left, 0, right, band.height))
+        road.paste(segment.resize((dest_width, road_height), Image.Resampling.BOX), (dest_x, 0))
+    pixels = np.asarray(road.convert('RGBA')).astype(np.float32) / 255
+    out, back = png8(pixels)
+    buffer = io.BytesIO()
+    out.save(buffer, format='PNG', optimize=True)
+    data = buffer.getvalue()
+    err = float(np.abs(back[..., :3] - pixels[..., :3]).mean() * 255)
+    return data, {'w': road_width, 'h': road_height, 'pink': pink_count(back),
+                  'err': round(err, 2), 'bytes': len(data)}
 
 
 def main():
@@ -75,7 +103,10 @@ def main():
         'images': {'panorama': {'w': int(band.shape[1]), 'h': int(band.shape[0]),
                                 'pink': pink_count(back), 'err': round(err, 2), 'bytes': os.path.getsize(p)}},
     }
-    meta['totalBytes'] = meta['images']['panorama']['bytes']
+    road, meta['images']['road'] = prepare_road()
+    with open(os.path.join(OUT, 'road.png'), 'wb') as file:
+        file.write(road)
+    meta['totalBytes'] = sum(image['bytes'] for image in meta['images'].values())
     with open(os.path.join(OUT, 'meta.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     v = meta['images']['panorama']

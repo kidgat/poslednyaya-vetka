@@ -326,6 +326,13 @@ const Game = {
 };
 
 Game.start();
+if (ENV === 'dev' && new URLSearchParams(location.search).get('preview') === 'surf') {
+  Scene.enter('SURF');
+  Player.place('surface', 420, 1);
+  Game.armed = true;
+  Camera.snap(Player);
+  Game.updateZone();
+}
 /* NPC-001: галерея обликов для проверки на iPhone — только DEV и только по адресу с ?npc. Игру не меняет. */
 if (ENV === 'dev' && /[?&]npc(?:[=&]|$)/.test(location.search)) {   // релиз 1.2.0: только DEV — в PROD галереи нет даже с ?debug
   const d = document.createElement('div'), c = lookSheet(3), w = Math.min(innerWidth - 16, c.width);
