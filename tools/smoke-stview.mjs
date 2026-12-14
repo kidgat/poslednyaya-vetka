@@ -1,23 +1,25 @@
 // Дымовой тест ST-VIEW-001 (этап 1): два экрана, двери-переходы, затемнение, сохранения, подземка без падений.
 // Запуск: node tools/smoke-stview.mjs    (headless Chrome через playwright)
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const URL = 'file://' + path.resolve(ROOT, 'index.html') + '?debug&save=dev';
+const gameUrl = new URL(process.env.STVIEW_URL || pathToFileURL(path.resolve(ROOT, 'index.html')));
+gameUrl.searchParams.set('debug', '');
+gameUrl.searchParams.set('save', 'dev');
 const results = [];
 const ok = (n, c, info = '') => { results.push([!!c, n, info]); console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${info ? '  — ' + info : ''}`); };
 
-const browser = await chromium.launch({ executable: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
-await page.goto(URL, { waitUntil: 'load' });
+await page.goto(gameUrl.href, { waitUntil: 'load' });
 await page.waitForFunction(() => window.pvDebug && window.pvDebug.scene);
 
 const scene = () => page.evaluate(() => window.pvDebug.scene());
@@ -50,8 +52,8 @@ land = await useAndWait('ST');
 s = await scene();
 ok('S6 вход в метро: вернулись в подземку ST', land && s.id === 'ST', 'id=' + s.id);
 
-// 4. SURF → S1 «Дворы» через дверь D_yard (652)
-await place('SURF', 'surface', 652, 1);
+// 4. SURF → S1 «Дворы» через дверь D_yard (1042)
+await place('SURF', 'surface', 1042, 1);
 land = await useAndWait('S1');
 s = await scene();
 ok('S7 проход «Во дворы»: сцена S1', land && s.id === 'S1', 'id=' + s.id);

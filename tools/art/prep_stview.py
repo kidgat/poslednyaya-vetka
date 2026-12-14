@@ -106,15 +106,7 @@ def main():
     road, meta['images']['road'] = prepare_road()
     with open(os.path.join(OUT, 'road.png'), 'wb') as file:
         file.write(road)
-    # Отдельный фасад готовится из авторского изображения по разметке этажей.
-    facade_path = os.path.join(OUT, 'heritageFacade.png')
-    if os.path.isfile(facade_path):
-        with Image.open(facade_path) as facade:
-            if facade.size != (514, 294):
-                raise ValueError(f'Некорректный размер фасада SURF: {facade.size}')
-        meta['images']['heritageFacade'] = {'w': 514, 'h': 294, 'pink': 0,
-                                          'bytes': os.path.getsize(facade_path),
-                                          'bands': [38, 64, 64, 64, 64]}
+    # Утверждённый фасад поставляется отдельно через prep_surf_main_facade.py.
     meta['totalBytes'] = sum(image['bytes'] for image in meta['images'].values())
     with open(os.path.join(OUT, 'meta.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)

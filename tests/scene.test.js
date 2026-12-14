@@ -27,12 +27,12 @@ ok('SC09 дверь/портал → обратный путь → исходн�
   const yard = S.portalTarget(CONFIG, portal('SURF', 'D_yard')), back = S.portalTarget(CONFIG, portal('S1', 'P1r'));
   const c = S.portalTarget(CONFIG, portal('S1', 'P2')), d = S.portalTarget(CONFIG, portal('S2', 'P2r'));
   return metro.scene === 'ST' && metro.floor === 'vestibule' && metro.x === 1650 && exit.scene === 'SURF' && exit.floor === 'surface' && exit.x === 266
-    && yard.scene === 'S1' && yard.x === 3500 && yard.facing === -1 && back.scene === 'SURF' && back.x === 582 && back.facing === -1
+    && yard.scene === 'S1' && yard.x === 3500 && yard.facing === -1 && back.scene === 'SURF' && back.x === 954 && back.facing === -1
     && c.scene === 'S2' && c.x === 1400 && c.facing === -1 && d.scene === 'S1' && d.x === 100 && d.facing === 1;
 })());
 
 // Двери-порталы (по действию, в точке x) и порталы края
-ok('SC10 двери: вход в метро (SURF 212), во дворы (SURF 652), выход (ST вестибюль 1650); между ними — ничего', S.doorPortalAt(CONFIG, 'SURF', 'surface', 212)?.id === 'D_metro' && S.doorPortalAt(CONFIG, 'SURF', 'surface', 652)?.id === 'D_yard'
+ok('SC10 двери: вход в метро (SURF 212), во дворы (SURF 1042), выход (ST вестибюль 1650); между ними — ничего', S.doorPortalAt(CONFIG, 'SURF', 'surface', 212)?.id === 'D_metro' && S.doorPortalAt(CONFIG, 'SURF', 'surface', 1042)?.id === 'D_yard'
   && S.doorPortalAt(CONFIG, 'ST', 'vestibule', 1650)?.id === 'D_exit' && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 900) && !S.doorPortalAt(CONFIG, 'ST', 'surface', 1650));
 ok('SC11 дверь срабатывает в пределах radius и не срабатывает вне его / не на том этаже', S.doorPortalAt(CONFIG, 'SURF', 'surface', 212 + 40)?.id === 'D_metro' && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 212 + 41) && !S.doorPortalAt(CONFIG, 'S1', 'surface', 212));
 ok('SC12 внутренние этажи станции (вестибюль, ярусы, платформа) у своих краёв порталов края не дают', Object.entries(F).filter(([f]) => f !== 'surface').every(([f, Fl]) => !S.edgePortalAt(CONFIG, 'ST', f, Fl.minX, -1) && !S.edgePortalAt(CONFIG, 'ST', f, Fl.maxX, 1)));

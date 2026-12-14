@@ -1,6 +1,6 @@
 /* ============================ ST-VIEW-002 ============================ */
-/* ST-ART-HERITAGE-002: непрерывная SURF. Запад сохраняет масштаб предыдущего
-   прототипа, восток собран из отдельных вырезок оригинала ST-ART-002. */
+/* SURF-ART-003: утверждённый новый фасад в прежней высоте. Западные
+   ориентиры на месте, восточные сдвинуты вместе с игровыми привязками. */
 const ART_X0 = 70;
 const ART_GROUND = 239;
 const SURF_EAST_X = 650;               // x первого пикселя gagarinHouse.png
@@ -13,7 +13,8 @@ const SurfArt = {
     this.state = 'loading';
     const t0 = performance.now();
     setTimeout(() => { if (this.state === 'loading') { this.state = 'failed'; this.error = 'timeout'; console.warn('ST-VIEW: панорама не успела загрузиться, заглушка'); this.swap(); } }, this.WAIT_MS);
-    const sources = { ...STVIEW_ART_SRC, sky: S1_ART_SRC.sky, far: S1_ART_SRC.far, rubble: S1_ART_SRC.rubble };
+    const sources = { ...STVIEW_ART_SRC, mainFacade: './art/stview/game/surfMainFacade.webp',
+      sky: S1_ART_SRC.sky, far: S1_ART_SRC.far, rubble: S1_ART_SRC.rubble };
     Promise.all(Object.entries(sources).map(([k, src]) => {
       const im = new Image(); im.src = src;
       return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => [k, im]);
@@ -208,52 +209,6 @@ function paintSurfRoadWear(g, W, ground, doors, rubble) {
   }
 }
 
-/** Возвращает перед фасадом пиксели двух деревьев из исходной панорамы. */
-function drawSurfHeritageTrees(g, oldFacade, artY) {
-  const branches = [
-    [4, [[208,154],[209,143],[209,132],[207,121],[204,107],[205,93]]],
-    [2, [[208,140],[203,132],[198,126],[194,117],[190,110]]],
-    [2, [[209,130],[212,121],[217,116],[221,109],[225,103]]],
-    [2, [[207,121],[209,112],[212,102],[214,90]]],
-    [2, [[204,113],[199,108],[194,101],[191,92]]],
-    [2, [[205,105],[208,98],[208,90],[207,85]]],
-    [2, [[209,154],[213,147],[220,142],[225,134]]],
-    [6, [[456,154],[456,140],[455,126],[454,113],[453,98],[451,85],[449,75]]],
-    [4, [[452,92],[455,77],[458,66],[458,54],[454,42],[455,26],[453,14]]],
-    [3, [[456,139],[462,131],[466,120],[472,114],[479,111]]],
-    [3, [[455,129],[460,122],[463,113],[469,106],[475,96],[483,90]]],
-    [2, [[459,118],[455,109],[449,105],[446,95],[441,88],[437,79]]],
-    [2, [[457,107],[461,96],[466,90],[473,83],[478,72],[478,63]]],
-    [3, [[454,100],[449,93],[443,83],[439,75],[437,61],[434,50]]],
-    [2, [[458,72],[463,58],[469,50],[473,44],[475,32]]],
-    [2, [[454,61],[450,51],[445,43],[442,34],[442,18]]],
-    [2, [[453,51],[456,40],[461,33],[464,28],[469,22]]],
-    [2, [[452,48],[447,42],[444,38],[438,27],[435,24]]],
-    [2, [[456,42],[456,30],[453,23],[453,8]]],
-    [2, [[464,55],[466,45],[471,38],[475,30],[480,27]]],
-    [2, [[464,147],[472,140],[478,135],[483,126],[486,121]]],
-    [2, [[448,115],[444,108],[438,105],[432,100],[429,88]]],
-  ];
-  const mask = makeCanvas(oldFacade.width, ART_GROUND - 85), mg = mask.getContext('2d', { willReadFrequently: true });
-  for (const [width, points] of branches) {
-    for (let i = 1; i < points.length; i++) {
-      const [x0, y0] = points[i - 1], [x1, y1] = points[i];
-      L(mg, ART_X0 + x0, y0, ART_X0 + x1, y1, '#fff', width);
-    }
-  }
-  mg.globalCompositeOperation = 'source-in';
-  mg.drawImage(oldFacade, 0, 0);
-  const cutout = mg.getImageData(0, 0, mask.width, mask.height);
-  const pixels = cutout.data;
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (!pixels[i + 3]) continue;
-    const value = (pixels[i] + pixels[i + 1] * 2 + pixels[i + 2]) / 4;
-    pixels[i + 3] *= clamp((92 - value) / 28, 0, 1);
-  }
-  mg.putImageData(cutout, 0, 0);
-  g.drawImage(mask, 0, artY);
-}
-
 /** Маска по координатам оригинала ST-ART-002. Картинка oldFacade уже приведена к палитре SURF. */
 function drawSurfWestCutout(g, oldFacade, artY, outline) {
   g.save();
@@ -296,6 +251,7 @@ function drawSurfRoadExtension(g, road, width, ground) {
 /** Пять независимых планов SURF, в мировых координатах. Слои {c, p, y0} как в S1. */
 function buildSurfaceArtScene(I) {
   const t0 = performance.now(), sc = CONFIG.SCENES.SURF, W = sc.W, TOP = CONFIG.STREET.TOP, GY = GROUND_Y;
+  const eastShift = I.mainFacade.width - 514;                      // ширина прежней пятиэтажки
   const metroX = sc.doors.find(door => door.id === 'D_metro').x;
   const ctx = c => { const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return g; };
   const rng = makeRng(1402);
@@ -322,14 +278,9 @@ function buildSurfaceArtScene(I) {
 
   const homes = makeCanvas(W + 1, GY - artTop + 5), gh = ctx(homes);
   gh.translate(0, -artTop);
-  gh.drawImage(I.yardPassage, 623, GY + 3 - I.yardPassage.height);
-  drawSurfWestCutout(gh, west, artY, [
-    [90,146],[1310,126],[1323,148],[1323,392],[1318,560],[1322,579],
-    [0,579],[0,405],[70,415],[89,357],
-  ]);
-  gh.drawImage(I.heritageFacade, 112, GY - 85 - I.heritageFacade.height);
-  drawSurfHeritageTrees(gh, west, artY);
-  gh.drawImage(I.gagarinHouse, SURF_EAST_X, eastY);
+  gh.drawImage(I.yardPassage, 623 + eastShift, GY + 3 - I.yardPassage.height);
+  gh.drawImage(I.mainFacade, 112, GY - I.mainFacade.height);
+  gh.drawImage(I.gagarinHouse, SURF_EAST_X + eastShift, eastY);
 
   const stations = makeCanvas(width, 302), gm = ctx(stations);
   const pavilionY = GY - stations.height + 5;
@@ -337,12 +288,20 @@ function buildSurfaceArtScene(I) {
   const rubble = I.rubble;
   gm.drawImage(rubble, -33, GY - 77, 146, 81);
   drawSurfWestCutout(gm, west, artY, [
+    [0,396],[40,411],[65,459],[92,463],[117,518],[117,577],[0,577],
+  ]);
+  drawSurfWestCutout(gm, west, artY, [
     [104,401],[127,385],[166,373],[229,361],[243,350],
     [262,302],[281,302],[308,352],[354,361],[411,374],
     [474,397],[470,557],[445,580],[110,580],
   ]);
+  // Старая машина у точки сбора остаётся у входа и перед новым домом.
+  drawSurfWestCutout(gm, west, artY, [
+    [455,560],[462,546],[491,539],[509,523],[571,518],[590,526],
+    [607,537],[646,541],[662,551],[659,570],[648,579],[466,579],
+  ]);
   gm.drawImage(rubble, W - 153, GY - 84, 189, 88);
-  gm.drawImage(I.ruinedPavilion, SURF_EAST_X + 113, GY + 3 - I.ruinedPavilion.height);  // 113 = (1484 − 1350) · 0,84
+  gm.drawImage(I.ruinedPavilion, SURF_EAST_X + eastShift + 113, GY + 3 - I.ruinedPavilion.height);  // 113 = (1484 − 1350) · 0,84
 
   // ---------- игровая плоскость (1): мокрый асфальт, бордюр, лужи, мусор, трава под ногами ----------
   const pc = makeCanvas(width, I.road.height + 14), g = ctx(pc), roadY = GY - 12;

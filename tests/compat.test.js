@@ -21,7 +21,7 @@ for (const m of NAMES) {
   ok(`C02 маркеры ${m}:BEGIN/END — ровно по одному, по порядку, в одном модуле`, once && home.length === 1 && home[0][1].includes(b) && home[0][1].includes(e), home.map(h => h[0]).join());
 }
 ok('C03 const CONFIG = { … } целиком в одном модуле (его вынимают все наборы тестов)', mods.filter(([, t]) => t.includes('const CONFIG = {')).length === 1);
-ok('C04 sw.js не кэширует src/ и tools/ (игре нужен только index.html)', !/src\/|tools\//.test(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')));
+ok('C04 sw.js не кэширует src/ и tools/', !/src\/|tools\//.test(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')));
 const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 ok('C05 sw.js пересобирает ответы после перенаправления хостинга (Cloudflare: /index.html → /) — при установке, из сети и из кэша',
   /function clean\(r\)/.test(swSrc) && /r\.redirected/.test(swSrc) && /fetch\(req\)\.then\(clean\)/.test(swSrc) && (swSrc.match(/clean\(/g) || []).length >= 4 && !/\.addAll\(/.test(swSrc));
@@ -39,7 +39,10 @@ ok('A02 ассеты S1 без магенты и розовой каймы (pink
 ok('A03 палитра не урезана до потери деталей: средняя ошибка ≤ 5/255 у каждого ассета', artImgs.every(([, v]) => v.err <= 5), Math.max(...artImgs.map(([, v]) => v.err)) + '');
 const sums = fs.readFileSync(path.join(ROOT, 'art', 'ART-SURF-001', 'SHA256SUMS'), 'utf8').trim().split('\n').map(l => l.split(/\s+\*?/));
 ok('A04 семь исходников ART-SURF-001 на месте и не изменены (SHA256SUMS)', sums.length === 7 && sums.every(([h, f]) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'art', 'ART-SURF-001', f))).digest('hex') === h));
-ok('A05 игра не грузит файлы ассетов: только data URI внутри страницы; art/ нет в sw.js', !/fetch\(|\.src = ['"](?!data:)/.test(fs.readFileSync(path.join(ROOT, 'src', '25-street-s1-art.js'), 'utf8')) && !/art\//.test(swSrc));
+ok('A05 ассеты S1 остаются встроенными, внешний фасад SURF предварительно кэшируется', !/fetch\(|\.src = ['"](?!data:)/.test(fs.readFileSync(path.join(ROOT, 'src', '25-street-s1-art.js'), 'utf8'))
+  && (swSrc.match(/['"]\.\/art\/[^'"]+['"]/g) || []).join('') === "'./art/stview/game/surfMainFacade.webp'"
+  && src.includes("'./art/stview/game/surfMainFacade.webp'")
+  && fs.existsSync(path.join(ROOT, 'art', 'stview', 'game', 'surfMainFacade.webp')));
 ok('A06 резерв: процедурная S1 остаётся (buildStreetS1 вызывается при kind proc), ожидание и таймаут есть', /k === 'wait' \? buildStreetS1Wait\(\) : Object\.assign\(buildStreetS1\(\)/.test(src) && /WAIT_MS/.test(src) && src.includes('function buildStreetS1()'));
 const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'art', 's1', 'game', 'meta.json'), 'utf8')).cells, bot = r => r[1] + r[3];
 const baseY = bot(cl.entrance.r);

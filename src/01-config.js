@@ -211,14 +211,14 @@ const CONFIG = {
       portals: [],
       doors: [{ id: 'D_exit', floor: 'vestibule', x: 1650, radius: 16, label: '▲ Выйти на поверхность', to: 'SURF', spawn: 'fromMetro' }],
       spawns: { fromSurf: { floor: 'vestibule', x: 1650, facing: 1 } } },
-    // ST-ART-HERITAGE-002: тот же западный участок и расширенный восточный.
-    // Прежние координаты сохранений остаются внутри дорожки, геометрия совместима с geo: 1.
-    SURF: { name: 'Гагаринская', W: 1408, geo: 1, layered: true, surf: true,
-      floors: { surface: { y: -122, minX: 145, maxX: 1300, cam: 0.79 } },
+    // SURF-ART-003: западные привязки сохранены. Проход и восточные объекты
+    // сдвинуты на разницу ширины фасадов (886 − 514 = 372).
+    SURF: { name: 'Гагаринская', W: 1780, geo: 1, layered: true, surf: true,
+      floors: { surface: { y: -122, minX: 145, maxX: 1672, cam: 0.79 } },
       portals: [],
       doors: [{ id: 'D_metro', floor: 'surface', x: 212, radius: 40, label: '⬛ Войти в метро', to: 'ST', spawn: 'fromSurf' },
-              { id: 'D_yard', floor: 'surface', x: 670, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
-      spawns: { fromMetro: { floor: 'surface', x: 266, facing: 1 }, fromS1: { floor: 'surface', x: 582, facing: -1 } } },
+              { id: 'D_yard', floor: 'surface', x: 1042, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
+      spawns: { fromMetro: { floor: 'surface', x: 266, facing: 1 }, fromS1: { floor: 'surface', x: 954, facing: -1 } } },
     S1: { name: 'Дворы', W: 3600, geo: 2, layered: true,                // ШТАБ-022: реальная шкала; geo — версия геометрии (записи старой геометрии 1800 не восстанавливаются)
       floors: { surface: { y: -122, minX: 60, maxX: 3540, cam: 0.79 } },  // cam — доля высоты кадра для ступней на всех масштабах (ШТАБ-020: 0,78–0,80)
       portals: [{ id: 'P1r', floor: 'surface', edge: 'right', to: 'SURF', spawn: 'fromS1' }, { id: 'P2', floor: 'surface', edge: 'left', to: 'S2', spawn: 'fromS1' }],
@@ -428,7 +428,7 @@ const CONFIG = {
       // ST-VIEW: координаты привязаны к панораме SURF (x = 70 + src·0.42), чтобы точки сбора оставались в границах сцены у своих ориентиров: машина — у входа, тайник — в правых руинах.
       { id: 'car',    kind: 'once',   floor: 'surface', trigger: [283, 315], label: '◎ Осмотреть машину', title: 'СГОРЕВШАЯ МАШИНА' },
       { id: 'garage', kind: 'once',   floor: 'surface', trigger: [474, 506], label: '◎ Осмотреть гараж',  title: 'ГАРАЖ' },
-      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1054, 1086], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
+      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1426, 1458], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
     ],
   },
   /* Реестр «Гагаринской 3.0»: уровни и замыслы. active — уже есть в игре, planned — только план. */

@@ -24,19 +24,6 @@
       "err": 2.66,
       "bytes": 60320
     },
-    "heritageFacade": {
-      "w": 514,
-      "h": 294,
-      "pink": 0,
-      "bytes": 239217,
-      "bands": [
-        38,
-        64,
-        64,
-        64,
-        64
-      ]
-    },
     "gagarinHouse": {
       "w": 260,
       "h": 424,
@@ -56,5 +43,5 @@
       "bytes": 6938
     }
   },
-  "totalBytes": 538766
+  "totalBytes": 299549
 }
