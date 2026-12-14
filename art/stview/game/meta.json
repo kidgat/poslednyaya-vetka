@@ -23,7 +23,38 @@
       "pink": 0,
       "err": 2.66,
       "bytes": 60320
+    },
+    "heritageFacade": {
+      "w": 514,
+      "h": 294,
+      "pink": 0,
+      "bytes": 239217,
+      "bands": [
+        38,
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    "gagarinHouse": {
+      "w": 260,
+      "h": 424,
+      "pink": 0,
+      "bytes": 28917
+    },
+    "ruinedPavilion": {
+      "w": 577,
+      "h": 294,
+      "pink": 0,
+      "bytes": 63694
+    },
+    "yardPassage": {
+      "w": 123,
+      "h": 123,
+      "pink": 0,
+      "bytes": 6938
     }
   },
-  "totalBytes": 200000
+  "totalBytes": 538766
 }
