@@ -211,14 +211,15 @@ const CONFIG = {
       portals: [],
       doors: [{ id: 'D_exit', floor: 'vestibule', x: 1650, radius: 16, label: '▲ Выйти на поверхность', to: 'SURF', spawn: 'fromMetro' }],
       spawns: { fromSurf: { floor: 'vestibule', x: 1650, facing: 1 } } },
-    // SURF-ART-003: западные привязки сохранены. Проход и восточные объекты
-    // сдвинуты на разницу ширины фасадов (886 − 514 = 372).
+    // Улица Гагарина. По авторской карте ось X задана фасадом №49
+    // (примерно 162…728 на карте → 184…1070 в игре). Павильоны на переднем плане.
     SURF: { name: 'Гагаринская', W: 1780, geo: 1, layered: true, surf: true,
+      layout: { facadeX: 184, carX: 634, muralX: 1190, neighbourX: 1536, ruinsX: 1566 },
       floors: { surface: { y: -122, minX: 145, maxX: 1672, cam: 0.79 } },
       portals: [],
-      doors: [{ id: 'D_metro', floor: 'surface', x: 212, radius: 40, label: '⬛ Войти в метро', to: 'ST', spawn: 'fromSurf' },
-              { id: 'D_yard', floor: 'surface', x: 1042, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
-      spawns: { fromMetro: { floor: 'surface', x: 266, facing: 1 }, fromS1: { floor: 'surface', x: 954, facing: -1 } } },
+      doors: [{ id: 'D_metro', floor: 'surface', x: 420, radius: 40, label: '⬛ Войти в метро', to: 'ST', spawn: 'fromSurf' },
+              { id: 'D_yard', floor: 'surface', x: 1114, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
+      spawns: { fromMetro: { floor: 'surface', x: 474, facing: 1 }, fromS1: { floor: 'surface', x: 1026, facing: -1 } } },
     S1: { name: 'Дворы', W: 3600, geo: 2, layered: true,                // ШТАБ-022: реальная шкала; geo — версия геометрии (записи старой геометрии 1800 не восстанавливаются)
       floors: { surface: { y: -122, minX: 60, maxX: 3540, cam: 0.79 } },  // cam — доля высоты кадра для ступней на всех масштабах (ШТАБ-020: 0,78–0,80)
       portals: [{ id: 'P1r', floor: 'surface', edge: 'right', to: 'SURF', spawn: 'fromS1' }, { id: 'P2', floor: 'surface', edge: 'left', to: 'S2', spawn: 'fromS1' }],
@@ -425,10 +426,10 @@ const CONFIG = {
   SCAVENGE: {
     CARRY_MAX: 2, CACHE_REFILL: 180, SAVE_KEY: 'pv.scavenge.v1',
     SPOTS: [
-      // ST-VIEW: координаты привязаны к панораме SURF (x = 70 + src·0.42), чтобы точки сбора оставались в границах сцены у своих ориентиров: машина — у входа, тайник — в правых руинах.
-      { id: 'car',    kind: 'once',   floor: 'surface', trigger: [283, 315], label: '◎ Осмотреть машину', title: 'СГОРЕВШАЯ МАШИНА' },
-      { id: 'garage', kind: 'once',   floor: 'surface', trigger: [474, 506], label: '◎ Осмотреть гараж',  title: 'ГАРАЖ' },
-      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1426, 1458], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
+      // Центры на SURF: машина справа от входа, ворота первого этажа, правые руины.
+      { id: 'car',    kind: 'once',   floor: 'surface', trigger: [618, 650], label: '◎ Осмотреть машину', title: 'СГОРЕВШАЯ МАШИНА' },
+      { id: 'garage', kind: 'once',   floor: 'surface', trigger: [546, 578], label: '◎ Осмотреть гараж',  title: 'ГАРАЖ' },
+      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1550, 1582], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
     ],
   },
   /* Реестр «Гагаринской 3.0»: уровни и замыслы. active — уже есть в игре, planned — только план. */

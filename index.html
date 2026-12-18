@@ -401,14 +401,15 @@ const CONFIG = {
       portals: [],
       doors: [{ id: 'D_exit', floor: 'vestibule', x: 1650, radius: 16, label: '▲ Выйти на поверхность', to: 'SURF', spawn: 'fromMetro' }],
       spawns: { fromSurf: { floor: 'vestibule', x: 1650, facing: 1 } } },
-    // SURF-ART-003: западные привязки сохранены. Проход и восточные объекты
-    // сдвинуты на разницу ширины фасадов (886 − 514 = 372).
+    // Улица Гагарина. По авторской карте ось X задана фасадом №49
+    // (примерно 162…728 на карте → 184…1070 в игре). Павильоны на переднем плане.
     SURF: { name: 'Гагаринская', W: 1780, geo: 1, layered: true, surf: true,
+      layout: { facadeX: 184, carX: 634, muralX: 1190, neighbourX: 1536, ruinsX: 1566 },
       floors: { surface: { y: -122, minX: 145, maxX: 1672, cam: 0.79 } },
       portals: [],
-      doors: [{ id: 'D_metro', floor: 'surface', x: 212, radius: 40, label: '⬛ Войти в метро', to: 'ST', spawn: 'fromSurf' },
-              { id: 'D_yard', floor: 'surface', x: 1042, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
-      spawns: { fromMetro: { floor: 'surface', x: 266, facing: 1 }, fromS1: { floor: 'surface', x: 954, facing: -1 } } },
+      doors: [{ id: 'D_metro', floor: 'surface', x: 420, radius: 40, label: '⬛ Войти в метро', to: 'ST', spawn: 'fromSurf' },
+              { id: 'D_yard', floor: 'surface', x: 1114, radius: 32, label: '▲ Во дворы', to: 'S1', spawn: 'fromST' }],
+      spawns: { fromMetro: { floor: 'surface', x: 474, facing: 1 }, fromS1: { floor: 'surface', x: 1026, facing: -1 } } },
     S1: { name: 'Дворы', W: 3600, geo: 2, layered: true,                // ШТАБ-022: реальная шкала; geo — версия геометрии (записи старой геометрии 1800 не восстанавливаются)
       floors: { surface: { y: -122, minX: 60, maxX: 3540, cam: 0.79 } },  // cam — доля высоты кадра для ступней на всех масштабах (ШТАБ-020: 0,78–0,80)
       portals: [{ id: 'P1r', floor: 'surface', edge: 'right', to: 'SURF', spawn: 'fromS1' }, { id: 'P2', floor: 'surface', edge: 'left', to: 'S2', spawn: 'fromS1' }],
@@ -615,10 +616,10 @@ const CONFIG = {
   SCAVENGE: {
     CARRY_MAX: 2, CACHE_REFILL: 180, SAVE_KEY: 'pv.scavenge.v1',
     SPOTS: [
-      // ST-VIEW: координаты привязаны к панораме SURF (x = 70 + src·0.42), чтобы точки сбора оставались в границах сцены у своих ориентиров: машина — у входа, тайник — в правых руинах.
-      { id: 'car',    kind: 'once',   floor: 'surface', trigger: [283, 315], label: '◎ Осмотреть машину', title: 'СГОРЕВШАЯ МАШИНА' },
-      { id: 'garage', kind: 'once',   floor: 'surface', trigger: [474, 506], label: '◎ Осмотреть гараж',  title: 'ГАРАЖ' },
-      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1426, 1458], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
+      // Центры на SURF: машина справа от входа, ворота первого этажа, правые руины.
+      { id: 'car',    kind: 'once',   floor: 'surface', trigger: [618, 650], label: '◎ Осмотреть машину', title: 'СГОРЕВШАЯ МАШИНА' },
+      { id: 'garage', kind: 'once',   floor: 'surface', trigger: [546, 578], label: '◎ Осмотреть гараж',  title: 'ГАРАЖ' },
+      { id: 'cache',  kind: 'refill', floor: 'surface', trigger: [1550, 1582], label: '◎ Тайник разведчиков', title: 'ТАЙНИК РАЗВЕДЧИКОВ' },
     ],
   },
   /* Реестр «Гагаринской 3.0»: уровни и замыслы. active — уже есть в игре, planned — только план. */
@@ -3625,11 +3626,13 @@ function buildSurfaceArt(I, S, procSurface) {
   return { sky, ruins, surface: surf };
 }
 /* ============================ ST-VIEW-002 ============================ */
-/* SURF-ART-003: утверждённый новый фасад в прежней высоте. Западные
-   ориентиры на месте, восточные сдвинуты вместе с игровыми привязками. */
+/* Эталон — длинный дом 886×379. На первом плане оба павильона взяты
+   из ST-ART-002 с одинаковым шагом 0,504 px на пиксель оригинала. */
 const ART_X0 = 70;
 const ART_GROUND = 239;
-const SURF_EAST_X = 650;               // x первого пикселя gagarinHouse.png
+const SURF_REFLECTION_X = 212;         // фиксированное положение блика в исходной текстуре дороги
+const SURF_WEST_SCALE = 0.42;          // panorama.png в масштабе исходника ST-ART-002
+const SURF_METRO_SCALE = 0.504;
 
 const SurfArt = {
   state: 'idle', imgs: null, ms: 0, error: '', WAIT_MS: 10000,
@@ -3640,7 +3643,10 @@ const SurfArt = {
     const t0 = performance.now();
     setTimeout(() => { if (this.state === 'loading') { this.state = 'failed'; this.error = 'timeout'; console.warn('ST-VIEW: панорама не успела загрузиться, заглушка'); this.swap(); } }, this.WAIT_MS);
     const sources = { ...STVIEW_ART_SRC, mainFacade: './art/stview/game/surfMainFacade.webp',
-      sky: S1_ART_SRC.sky, far: S1_ART_SRC.far, rubble: S1_ART_SRC.rubble };
+      sky: S1_ART_SRC.sky, far: S1_ART_SRC.far, rubble: S1_ART_SRC.rubble,
+      car: S1_ART_SRC.car, tree: S1_ART_SRC.tree, yard: S1_ART_SRC.yard,
+      houseA: S1_ART_SRC.houseA, asphalt: S1_ART_SRC.asphalt, brush: S1_ART_SRC.clump2,
+      block: S1_ART_SRC.clump0, endhouse: ST_ART_SRC.endhouse };
     Promise.all(Object.entries(sources).map(([k, src]) => {
       const im = new Image(); im.src = src;
       return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => [k, im]);
@@ -3836,13 +3842,106 @@ function paintSurfRoadWear(g, W, ground, doors, rubble) {
 }
 
 /** Маска по координатам оригинала ST-ART-002. Картинка oldFacade уже приведена к палитре SURF. */
-function drawSurfWestCutout(g, oldFacade, artY, outline) {
+function drawSurfWestCutout(g, oldFacade, outline, x, y, sourceX, sourceY, scale) {
   g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  g.translate(-sourceX, -sourceY);
   g.beginPath();
-  for (const [x, y] of outline) g.lineTo(ART_X0 + x * 0.42, artY + (y - 8) * 0.42);
+  for (const [sx, sy] of outline) g.lineTo(sx, sy);
   g.closePath();
   g.clip();
-  g.drawImage(oldFacade, 0, artY);
+  g.drawImage(oldFacade, -ART_X0 / SURF_WEST_SCALE, 8,
+    oldFacade.width / SURF_WEST_SCALE, oldFacade.height / SURF_WEST_SCALE);
+  g.restore();
+}
+
+function drawSurfCar(g, west, donor, x, ground) {
+  // Панорама обрезана на y=586 посередине колёс. Нижние половины колёс
+  // берём с такого же седана S1. Кузов и багажник остаются из ST-ART-002.
+  const k = 96 / 203;                 // габарит с багажником около 4,20 × 1,66 м
+  g.fillStyle = 'rgba(0,0,0,.54)';
+  g.fillRect(x - 46, ground - 3, 92, 3);
+  for (const [wheel, src] of [[-27, 16], [27, 74]]) {
+    g.drawImage(donor, src - 7, 24, 14, 14, x + wheel - 7, ground - 14, 14, 14);
+  }
+  drawSurfWestCutout(g, west, [
+    [456,561],[463,553],[493,549],[509,523],[571,519],[589,525],
+    [607,549],[647,552],[659,557],[659,584],[456,584],
+  ], x, ground, 557, 600, k);
+}
+
+function drawSurfRuins(g, image, x, ground) {
+  // В исходном рисунке правый павильон шире на один пролёт. Совмещаем
+  // крайние секции по стойкам, не сжимая проёмы. Лицевой фасад между x=61
+  // и x=372 даёт 187 px против 186 px у действующего входа. За ним остаются
+  // торец и обломки. Отметка земли в ruinedPavilion.png — строка 291.
+  const k = SURF_METRO_SCALE / 0.84;
+  g.save();
+  g.translate(x, ground - 291 * k);
+  g.scale(k, k);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  const part = (sx, sy, endX, endY, dx) => {
+    const w = endX - sx, h = endY - sy;
+    g.drawImage(image, sx, sy, w, h, dx, sy, w, h);
+  };
+  part(0, 0, 240, image.height, 0);                   // левый торец и начало фасада
+  part(368, 0, image.width, image.height, 240);       // правая стена с остатками второго этажа
+  part(240, 149, 351, image.height, 240);             // непрерывная дверь и витрина до стойки
+  part(266, 100, 334, 146, 193);                     // знак «М» над дверью
+  g.restore();
+}
+
+/** Отдельные торцы за линией тротуара. В ST-ART-002 нижняя часть стены
+ * №47 закрыта павильоном. Её подложка и торец №45 взяты из ST-ART-001.
+ * Исходный мурал остаётся поверх подложки в собственных координатах. */
+function surfEndWall(I, mural) {
+  const img = I.gagarinHouse;
+  const wall = makeCanvas(img.width, img.height), g = wall.getContext('2d', { willReadFrequently: true });
+  const panels = makeCanvas(I.endhouse.width, I.endhouse.height);
+  const gp = panels.getContext('2d', { willReadFrequently: true });
+  gp.drawImage(I.endhouse, 0, 0);
+  paintGreyZoneFacades(gp, panels.width, panels.height, -1000);
+  // Глухой торец с цоколем. Окна боковой стены уходят в глубину двора.
+  g.drawImage(img, 0, 0);
+  if (mural) {
+    // Угол среза идёт от (120,264) к (243,163). Сводим две текстуры
+    // только вдоль утраченной кромки, сохраняя портрет на родной стене.
+    const join = gp.createLinearGradient(146, 81, 161, 103);
+    join.addColorStop(0, 'transparent'); join.addColorStop(1, '#000');
+    gp.globalCompositeOperation = 'destination-in';
+    gp.fillStyle = join;
+    gp.fillRect(0, 0, panels.width, panels.height);
+    g.drawImage(panels, 133, 0, 156, 240, 91, 143, 152, 273);
+  } else {
+    g.drawImage(panels, 134, 0, 155, 115, 91, 38, 152, 119);
+    g.drawImage(panels, 134, 0, 155, 240, 91, 157, 152, 259);
+  }
+  return wall;
+}
+
+/** Светлая полоса в исходной дороге находится под старой дверью. Обмениваем
+ * её с мокрым асфальтом под новой без масштабирования остальной дороги. */
+function alignSurfReflection(g, ground, h, from, to) {
+  const r = 88, band = makeCanvas(r * 2, h), b = band.getContext('2d');
+  const fade = b.createLinearGradient(0, 0, band.width, 0);
+  fade.addColorStop(0, 'transparent'); fade.addColorStop(0.23, '#000');
+  fade.addColorStop(0.77, '#000'); fade.addColorStop(1, 'transparent');
+  const swap = (srcX, dstX) => {
+    b.globalCompositeOperation = 'copy';
+    b.drawImage(copy, srcX - r, 0, band.width, h, 0, 0, band.width, h);
+    b.globalCompositeOperation = 'destination-in';
+    b.fillStyle = fade; b.fillRect(0, 0, band.width, h);
+    g.drawImage(band, dstX - r, ground);
+  };
+  if (from === to) return;
+  const copy = makeCanvas(g.canvas.width, h);
+  copy.getContext('2d').drawImage(g.canvas, 0, ground, copy.width, h, 0, 0, copy.width, h);
+  g.save();
+  g.resetTransform();
+  swap(from, to);
+  swap(to, from);
   g.restore();
 }
 
@@ -3874,17 +3973,20 @@ function drawSurfRoadExtension(g, road, width, ground) {
   }
 }
 
-/** Пять независимых планов SURF, в мировых координатах. Слои {c, p, y0} как в S1. */
+/** Планы SURF в мировых координатах. Слои {c, p, y0} как в S1. */
 function buildSurfaceArtScene(I) {
   const t0 = performance.now(), sc = CONFIG.SCENES.SURF, W = sc.W, TOP = CONFIG.STREET.TOP, GY = GROUND_Y;
-  const eastShift = I.mainFacade.width - 514;                      // ширина прежней пятиэтажки
+  const { facadeX, carX } = sc.layout, facadeEnd = facadeX + I.mainFacade.width;
   const metroX = sc.doors.find(door => door.id === 'D_metro').x;
   const ctx = c => { const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return g; };
   const rng = makeRng(1402);
+  // Пять планов в порядке от дороги до неба. Малый сдвиг основного
+  // фасада сохраняет привязку входов к игровым точкам взаимодействия.
+  const buildingP = 0.97, buildingOffset = -14;
+  const backP = 0.88, cityP = 0.55, skyP = 0.06;
 
   const width = Math.max(W, CONFIG.WORLD_W) + 1;                    // в том числе широкий кадр и его запасной столбец
-  const eastY = GY + 3 - I.gagarinHouse.height;
-  const artTop = Math.min(TOP, eastY - 12);
+  const artTop = Math.min(TOP, GY - I.mainFacade.height - 20);
   const sky = makeCanvas(width, GY - artTop + 1), gs = ctx(sky);
   gs.drawImage(I.sky, 0, 0, width, sky.height);
   paintGreyZoneSky(gs, width, sky.height);
@@ -3894,40 +3996,99 @@ function buildSurfaceArtScene(I) {
 
   const west = makeCanvas(ART_X0 + I.panorama.width, I.panorama.height), gw = ctx(west);
   gw.drawImage(I.panorama, ART_X0, 0);
-  paintGreyZoneFacades(gw, west.width, west.height, metroX);
+  paintGreyZoneFacades(gw, west.width, west.height, SURF_REFLECTION_X);
   gw.globalCompositeOperation = 'destination-out';
   const westEdge = gw.createLinearGradient(ART_X0, 0, ART_X0 + 26, 0);
   westEdge.addColorStop(0, '#fff'); westEdge.addColorStop(1, 'transparent');
   gw.fillStyle = westEdge;
   gw.fillRect(ART_X0, 0, 26, west.height);
-  const artY = GY - ART_GROUND;
+
+  // Фрагмент двора за разрывами между домами. Коэффициент параллакса
+  // отличается от торцов, поэтому при ходьбе открывается дальний план.
+  const court = makeCanvas(width, I.yard.height), gc = ctx(court);
+  gc.globalAlpha = 0.66;
+  for (let x = 0; x < width; x += I.yard.width - 10) {
+    gc.drawImage(I.yard, 5, 0, I.yard.width - 10, I.yard.height, x, 0, I.yard.width - 10, I.yard.height);
+  }
+
+  const distant = makeCanvas(W + 1, 268), gdistant = ctx(distant);
+  const neighbour = makeCanvas(W + 1, 268), gn = ctx(neighbour);
+  const backY = GY - distant.height + 3;
+  const atDepth = centre => Math.round(centre - (1 - backP) * Math.max(0, centre - 316));
+  // Сначала переулок, затем боковая стена №47. Между домами видно небо.
+  const lane = makeCanvas(I.yardPassage.width, I.yardPassage.height), gl = ctx(lane);
+  gl.drawImage(I.yardPassage, 0, 0);
+  const mist = gl.createLinearGradient(0, 15, 0, 70);
+  mist.addColorStop(0, 'transparent'); mist.addColorStop(1, '#000');
+  gl.globalCompositeOperation = 'destination-in';
+  gl.fillStyle = mist; gl.fillRect(0, 0, lane.width, lane.height);
+  const yardX = sc.doors.find(door => door.id === 'D_yard').x;
+  gdistant.drawImage(I.asphalt, 0, 0, I.asphalt.width, 13, facadeEnd - 6 + atDepth(yardX) - yardX, distant.height - 20, I.asphalt.width, 13);
+  gdistant.drawImage(lane, atDepth(yardX) - 62, distant.height - lane.height);
+  const endHouse = (g, centre, k, isMural, anchor) => {
+    const wall = surfEndWall(I, isMural);
+    // В проекции карты привязка проходит через центр торца (x=164).
+    // Поправка за параллакс при подходе к дому, стекло и двери на p=1.
+    const x = anchor - Math.round(164 * k);
+    const h = Math.round(wall.height * k);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(wall, x, GY - backY - 14 - h, Math.round(wall.width * k), h);
+  };
+  endHouse(gdistant, sc.layout.muralX, 0.54, true, atDepth(sc.layout.muralX));
+  // №45 на дальнем плане. Сохраняет положение за правым павильоном
+  // при подходе к нему, а при движении открывает пространство двора.
+  endHouse(gn, sc.layout.neighbourX, 0.52, false, Math.round(sc.layout.neighbourX - (1 - cityP) * 1000));
 
   const homes = makeCanvas(W + 1, GY - artTop + 5), gh = ctx(homes);
-  gh.translate(0, -artTop);
-  gh.drawImage(I.yardPassage, 623 + eastShift, GY + 3 - I.yardPassage.height);
-  gh.drawImage(I.mainFacade, 112, GY - I.mainFacade.height);
-  gh.drawImage(I.gagarinHouse, SURF_EAST_X + eastShift, eastY);
+  gh.translate(buildingOffset, -artTop);
+  const walk = S1_ART_META.cells.walk.r;
+  for (let x = 0; x < W; x += walk[2]) {
+    gh.drawImage(I.houseA, ...walk, x, GY - walk[3], walk[2], walk[3]);
+  }
+  gh.drawImage(I.mainFacade, facadeX, GY - I.mainFacade.height - walk[3]);
+  const treeW = I.tree.width - 4;
+  const tree = (x, h, mirror) => {
+    gh.save();
+    gh.translate(x, GY - 2);
+    if (mirror) gh.scale(-1, 1);
+    const w = Math.round(treeW * h / I.tree.height);
+    gh.drawImage(I.tree, 0, 0, treeW, I.tree.height, 12 - w, -h, w, h);
+    gh.restore();
+  };
+  tree(301, 224, false);
+  tree(1285, 194, true);
+  gh.drawImage(I.brush, 1170, GY - I.brush.height + 1);
+  gh.drawImage(I.block, 1330, GY - 38, 102, 40);
 
   const stations = makeCanvas(width, 302), gm = ctx(stations);
+  const streetObjects = makeCanvas(width, 302), go = ctx(streetObjects);
   const pavilionY = GY - stations.height + 5;
-  gm.translate(0, -pavilionY);
+  gm.translate(buildingOffset, -pavilionY);
+  go.translate(0, -pavilionY);
   const rubble = I.rubble;
-  gm.drawImage(rubble, -33, GY - 77, 146, 81);
-  drawSurfWestCutout(gm, west, artY, [
-    [0,396],[40,411],[65,459],[92,463],[117,518],[117,577],[0,577],
-  ]);
-  drawSurfWestCutout(gm, west, artY, [
+  drawSurfWestCutout(go, west, [
+    [0,485],[51,496],[95,504],[116,521],[117,577],[0,577],
+  ], ART_X0 + 8, GY - ART_GROUND, 0, 8, SURF_WEST_SCALE);
+  go.drawImage(rubble, -14, GY - 93, 138, 97);
+  drawSurfWestCutout(gm, west, [
     [104,401],[127,385],[166,373],[229,361],[243,350],
     [262,302],[281,302],[308,352],[354,361],[411,374],
-    [474,397],[470,557],[445,580],[110,580],
-  ]);
-  // Старая машина у точки сбора остаётся у входа и перед новым домом.
-  drawSurfWestCutout(gm, west, artY, [
-    [455,560],[462,546],[491,539],[509,523],[571,518],[590,526],
-    [607,537],[646,541],[662,551],[659,570],[648,579],[466,579],
-  ]);
-  gm.drawImage(rubble, W - 153, GY - 84, 189, 88);
-  gm.drawImage(I.ruinedPavilion, SURF_EAST_X + eastShift + 113, GY + 3 - I.ruinedPavilion.height);  // 113 = (1484 − 1350) · 0,84
+    [474,397],[470,550],[454,556],[454,577],[110,577],
+  ], metroX, GY, 293, 576, SURF_METRO_SCALE);
+  // Тень павильона ложится на дальний фасад. После вырезания исходника
+  // её можно вынести за контур крыши, не захватывая соседние здания.
+  gh.save();
+  gh.shadowColor = 'rgba(9,11,15,0.88)'; gh.shadowBlur = 9; gh.shadowOffsetX = 5;
+  gh.drawImage(stations, metroX - 100 + buildingOffset, 0, 200, stations.height, metroX - 100, pavilionY, 200, stations.height);
+  gh.restore();
+  drawSurfCar(go, west, I.car, carX, GY);
+  drawSurfRuins(gm, I.ruinedPavilion, sc.layout.ruinsX - 136, GY);
+  go.save();
+  go.translate(W + 30, GY - 123);
+  go.scale(-1, 1);
+  go.drawImage(rubble, 0, 0, 178, 127);
+  go.restore();
 
   // ---------- игровая плоскость (1): мокрый асфальт, бордюр, лужи, мусор, трава под ногами ----------
   const pc = makeCanvas(width, I.road.height + 14), g = ctx(pc), roadY = GY - 12;
@@ -3935,11 +4096,11 @@ function buildSurfaceArtScene(I) {
   const road = makeCanvas(I.road.width, -TOP + 1), gr = ctx(road);
   gr.setTransform(1, 0, 0, 1, 0, -TOP);
   gr.drawImage(I.road, 0, GY);
-  paintGreyZoneRoad(gr, road.width, GY - TOP, I.road.height, metroX);
+  paintGreyZoneRoad(gr, road.width, GY - TOP, I.road.height, SURF_REFLECTION_X);
   const extension = makeCanvas(I.road.width, I.road.height);
   ctx(extension).drawImage(road, 0, GY - TOP, extension.width, extension.height, 0, 0, extension.width, extension.height);
   drawSurfRoadExtension(g, extension, width, GY);
-  const westDoors = [sc.doors[0], { x: 652 }];                    // прежняя расчистка у входов на сохранённой дороге
+  const westDoors = [{ x: SURF_REFLECTION_X }, { x: 652 }];                    // прежняя расчистка у входов на сохранённой дороге
   paintSurfRoadWear(gr, road.width - 1, GY, westDoors, rubble);
   const clump = (x, y, k) => {                                           // клок травы/бурьяна
     const hC = 51 + ((rng() * 20) | 0), ww = (14 * k) | 0, hh = (12 * k) | 0;
@@ -3949,6 +4110,7 @@ function buildSurfaceArtScene(I) {
     if (westDoors.some(door => Math.abs(door.x - x) < 14)) continue;
     clump(x, GY + 2 + (rng() * 5 | 0), 0.4 + rng() * 0.35);
   }
+  alignSurfReflection(gr, GY - TOP, I.road.height, SURF_REFLECTION_X, metroX);
   g.drawImage(road, 0, TOP);
 
   // ---------- передний план (1,15): трава и обломки ниже ступней (верх не выше −112) ----------
@@ -3957,13 +4119,17 @@ function buildSurfaceArtScene(I) {
     const base = 112 + ((rng() * 26) | 0), hC = 48 + ((rng() * 21) | 0), ww = 18 + ((rng() * 16) | 0), hh = 14 + ((rng() * 12) | 0);
     for (let i = 0; i < 10; i++) { const bx = x + ((rng() * ww) | 0), by = base - ((rng() * hh) | 0); gf.fillStyle = `rgb(${hC - 11},${hC},${hC - 10 + (rng() * 15 | 0)})`; gf.fillRect(bx, by, 1, base - by); }
   }
-  const front = { c: fc, p: 1.15, y0: -150 };
+  const front = { c: fc, p: 1, y0: -150 };
 
   const layers = [
-    { c: sky, p: 0.06, y0: artTop },
-    { c: far, p: 0.25, y0: GY - far.height + 1 },
-    { c: homes, p: 1, y0: artTop },
-    { c: stations, p: 1, y0: pavilionY },
+    { c: sky, p: skyP, y0: artTop },
+    { c: far, p: cityP, y0: GY - far.height + 1 },
+    { c: court, p: cityP, y0: GY - court.height },
+    { c: neighbour, p: cityP, y0: backY },
+    { c: distant, p: backP, y0: backY },
+    { c: homes, p: buildingP, y0: artTop },
+    { c: stations, p: buildingP, y0: pavilionY },
+    { c: streetObjects, p: 1, y0: pavilionY },
     { c: pc, p: 1, y0: roadY },
   ];
   const cv = [...layers.map(layer => layer.c), fc];

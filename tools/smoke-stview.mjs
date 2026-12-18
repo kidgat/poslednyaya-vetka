@@ -46,14 +46,14 @@ let land = await useAndWait('SURF');
 s = await scene();
 ok('S4 выход на поверхность: переход с затемнением завершён, сцена SURF', land && s.id === 'SURF', 'id=' + s.id);
 
-// 3. SURF → ST через дверь D_metro (212)
-ok('S5 постановка к входу в метро (212)', await place('SURF', 'surface', 212, -1));
+// 3. SURF → ST через дверь D_metro (420)
+ok('S5 постановка к входу в метро (420)', await place('SURF', 'surface', 420, -1));
 land = await useAndWait('ST');
 s = await scene();
 ok('S6 вход в метро: вернулись в подземку ST', land && s.id === 'ST', 'id=' + s.id);
 
-// 4. SURF → S1 «Дворы» через дверь D_yard (1042)
-await place('SURF', 'surface', 1042, 1);
+// 4. SURF → S1 «Дворы» через дверь D_yard (1114)
+await place('SURF', 'surface', 1114, 1);
 land = await useAndWait('S1');
 s = await scene();
 ok('S7 проход «Во дворы»: сцена S1', land && s.id === 'S1', 'id=' + s.id);
@@ -74,7 +74,7 @@ ok('S9 сохранение сцены записано и корректно', 
 
 // 7. подземка остаётся рабочей (вернёмся в ST и проверим, что рисуется без ошибок)
 errors.length = 0;
-await place('SURF', 'surface', 212, -1); await useAndWait('ST');
+await place('SURF', 'surface', 420, -1); await useAndWait('ST');
 await page.waitForTimeout(400);
 ok('S10 подземка после переходов — без ошибок рендера', errors.length === 0, errors[0] || '');
 

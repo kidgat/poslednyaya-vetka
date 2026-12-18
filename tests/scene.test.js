@@ -26,15 +26,15 @@ ok('SC09 дверь/портал → обратный путь → исходн�
   const metro = S.portalTarget(CONFIG, portal('SURF', 'D_metro')), exit = S.portalTarget(CONFIG, portal('ST', 'D_exit'));
   const yard = S.portalTarget(CONFIG, portal('SURF', 'D_yard')), back = S.portalTarget(CONFIG, portal('S1', 'P1r'));
   const c = S.portalTarget(CONFIG, portal('S1', 'P2')), d = S.portalTarget(CONFIG, portal('S2', 'P2r'));
-  return metro.scene === 'ST' && metro.floor === 'vestibule' && metro.x === 1650 && exit.scene === 'SURF' && exit.floor === 'surface' && exit.x === 266
-    && yard.scene === 'S1' && yard.x === 3500 && yard.facing === -1 && back.scene === 'SURF' && back.x === 954 && back.facing === -1
+  return metro.scene === 'ST' && metro.floor === 'vestibule' && metro.x === 1650 && exit.scene === 'SURF' && exit.floor === 'surface' && exit.x === 474
+    && yard.scene === 'S1' && yard.x === 3500 && yard.facing === -1 && back.scene === 'SURF' && back.x === 1026 && back.facing === -1
     && c.scene === 'S2' && c.x === 1400 && c.facing === -1 && d.scene === 'S1' && d.x === 100 && d.facing === 1;
 })());
 
 // Двери-порталы (по действию, в точке x) и порталы края
-ok('SC10 двери: вход в метро (SURF 212), во дворы (SURF 1042), выход (ST вестибюль 1650); между ними — ничего', S.doorPortalAt(CONFIG, 'SURF', 'surface', 212)?.id === 'D_metro' && S.doorPortalAt(CONFIG, 'SURF', 'surface', 1042)?.id === 'D_yard'
+ok('SC10 двери: вход в метро (SURF 420), во дворы (SURF 1114), выход (ST вестибюль 1650); между ними — ничего', S.doorPortalAt(CONFIG, 'SURF', 'surface', 420)?.id === 'D_metro' && S.doorPortalAt(CONFIG, 'SURF', 'surface', 1114)?.id === 'D_yard'
   && S.doorPortalAt(CONFIG, 'ST', 'vestibule', 1650)?.id === 'D_exit' && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 900) && !S.doorPortalAt(CONFIG, 'ST', 'surface', 1650));
-ok('SC11 дверь срабатывает в пределах radius и не срабатывает вне его / не на том этаже', S.doorPortalAt(CONFIG, 'SURF', 'surface', 212 + 40)?.id === 'D_metro' && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 212 + 41) && !S.doorPortalAt(CONFIG, 'S1', 'surface', 212));
+ok('SC11 дверь срабатывает в пределах radius и не срабатывает вне его / не на том этаже', S.doorPortalAt(CONFIG, 'SURF', 'surface', 420 + 40)?.id === 'D_metro' && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 420 + 41) && !S.doorPortalAt(CONFIG, 'S1', 'surface', 420));
 ok('SC12 внутренние этажи станции (вестибюль, ярусы, платформа) у своих краёв порталов края не дают', Object.entries(F).filter(([f]) => f !== 'surface').every(([f, Fl]) => !S.edgePortalAt(CONFIG, 'ST', f, Fl.minX, -1) && !S.edgePortalAt(CONFIG, 'ST', f, Fl.maxX, 1)));
 ok('SC13 у ST нет порталов края ни на одном этаже', Object.keys(S.sceneFloors(CONFIG, 'ST')).every(f => !S.edgePortalAt(CONFIG, 'ST', f, F[f] ? F[f].minX : 0, -1) && !S.edgePortalAt(CONFIG, 'ST', f, F[f] ? F[f].maxX : 0, 1)));
 ok('SC14 S1: справа P1r (→ SURF), слева P2 (→ S2); S2: справа P2r (→ S1), слева ничего', S.edgePortalAt(CONFIG, 'S1', 'surface', 3540, 1)?.to === 'SURF' && S.edgePortalAt(CONFIG, 'S1', 'surface', 60, -1)?.to === 'S2'
@@ -64,7 +64,7 @@ ok('SC22 прерванный переход → безопасная точка
   const a = P({ v: 1, scene: 'SURF', g: 1, floor: 'surface', x: 400, facing: 1, pending: { portal: 'D_metro', from: 'SURF', to: 'ST', ticket: 3 } });   // дверь: у самой двери
   const b = P({ v: 1, scene: 'S1', g: 2, floor: 'surface', x: 100, facing: -1, pending: { portal: 'P2', from: 'S1', to: 'S2', ticket: 9 } });              // край
   const e = P({ v: 1, scene: 'ST', floor: 'vestibule', x: 1650, pending: { portal: 'D_exit', from: 'ST', to: 'SURF', ticket: 1 } });                        // дверь выхода
-  return a.scene === 'SURF' && a.x === 212 && a.facing === 1 && a.pending && b.scene === 'S1' && b.x === 60 + C.SAFE && e.scene === 'ST' && e.floor === 'vestibule' && e.x === 1650;
+  return a.scene === 'SURF' && a.x === 420 && a.facing === 1 && a.pending && b.scene === 'S1' && b.x === 60 + C.SAFE && e.scene === 'ST' && e.floor === 'vestibule' && e.x === 1650;
 })());
 ok('SC23 точка источника для ST — допустимая запись pv.player.v1 для 1.2.0 (вестибюль, не удалённая поверхность)', (() => {
   const a = P({ v: 1, scene: 'ST', floor: 'vestibule', x: 1650, pending: { portal: 'D_exit', from: 'ST', to: 'SURF', ticket: 1 } });
@@ -113,5 +113,22 @@ ok('SC53 вход в метро ведёт в вестибюль, выход —
   const toST = S.portalTarget(CONFIG, portal('SURF', 'D_metro')), toSURF = S.portalTarget(CONFIG, portal('ST', 'D_exit'));
   const Fv = S.sceneFloors(CONFIG, 'ST')[toST.floor], Fs = S.sceneFloors(CONFIG, 'SURF')[toSURF.floor];
   return toST.x >= Fv.minX && toST.x <= Fv.maxX && toSURF.x >= Fs.minX && toSURF.x <= Fs.maxX;
+})());
+const { facadeX, carX } = SC.SURF.layout;
+const yardDoor = portal('SURF', 'D_yard');
+const spotMidpoint = id => {
+  const [a, b] = CONFIG.SCAVENGE.SPOTS.find(spot => spot.id === id).trigger;
+  return (a + b) / 2;
+};
+ok('SC54 проход свободен за правой стеной дома; возврат из S1 вне радиуса двери',
+  yardDoor.x - yardDoor.radius > facadeX + 886 && SC.SURF.spawns.fromS1.x < yardDoor.x - yardDoor.radius
+  && !S.doorPortalAt(CONFIG, 'SURF', 'surface', 1266));
+ok('SC55 осмотр машины и гаража привязан к кузову и воротам, машина правее входа',
+  spotMidpoint('car') === carX && spotMidpoint('garage') === facadeX + 378 && carX - 48 > portal('SURF', 'D_metro').x + 92);
+ok('SC56 улица Гагарина: вход у первой четверти №49, проход перед №47, руины перед №45', (() => {
+  const { muralX, neighbourX, ruinsX } = SC.SURF.layout;
+  const position = (portal('SURF', 'D_metro').x - facadeX) / 886;
+  return position > 0.22 && position < 0.30 && yardDoor.x < muralX - 40
+    && muralX < neighbourX && Math.abs(neighbourX - ruinsX) < 48 && spotMidpoint('cache') === ruinsX;
 })());
 console.log(`\n${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);
